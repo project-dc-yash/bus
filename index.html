@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Bus Tracker with WhatsApp</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Header/Sidebar */
+        #header { background: #2c3e50; color: white; padding: 15px; z-index: 1001; }
+        
+        /* Map Area */
+        #map { flex-grow: 1; width: 100%; }
+
+        /* Button Styling */
+        .btn-whatsapp {
+            background-color: #25D366;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-whatsapp:hover { background-color: #128C7E; }
+
+        .info-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <div class="info-container">
+            <div>
+                <h2 style="margin:0;">Bus Tracker</h2>
+                <p style="margin:5px 0 0; font-size: 13px;">Status: <span id="status" style="color:#2ecc71">Locating...</span></p>
+            </div>
+            
+            <button class="btn-whatsapp" onclick="sendWhatsApp()">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" width="20" alt="WA">
+                Send Location on WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        var currentLat, currentLng;
+        var map = L.map('map').setView([20.5937, 78.9629], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        var busIcon = L.icon({
+            iconUrl: 'https://cdn-icons-png.flaticon.com/512/3448/3448339.png',
+            iconSize: [35, 35]
+        });
+        var marker = L.marker([0, 0], {icon: busIcon}).addTo(map);
+
+        // 1. Live Tracking Logic
+        function trackBus() {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.watchPosition((position) => {
+                    currentLat = position.coords.latitude;
+                    currentLng = position.coords.longitude;
+
+                    marker.setLatLng([currentLat, currentLng]);
+                    map.setView([currentLat, currentLng], 15);
+                    document.getElementById('status').innerText = "Live Tracking Active";
+                }, null, { enableHighAccuracy: true });
+            }
+        }
+
+        // 2. WhatsApp Message Logic
+        function sendWhatsApp() {
+            if (!currentLat || !currentLng) {
+                alert("Location अजून मिळालेले नाही, कृपया थोडा वेळ थांबा.");
+                return;
+            }
+
+            // तुमचा मोबाईल नंबर येथे टाका (Country code सह, उदा. 91xxxxxxxxxx)
+            var phoneNumber = "919373449756"; 
+            
+            // मेसेज मध्ये Google Maps ची लिंक तयार करणे
+            var googleMapsUrl = `https://www.google.com/maps?q=${currentLat},${currentLng}`;
+            var message = `Hello, School Bus 2F 8D EA B5  चे सध्याचे लोकेशन हे आहे: ${googleMapsUrl}`;
+
+            // WhatsApp API लिंक तयार करणे
+            var whatsappUrl = `https://api.whatsapp.com/send?phone=${phoneNumber}&text=${encodeURIComponent(message)}`;
+
+            // नवीन टॅबमध्ये WhatsApp उघडणे
+            window.open(whatsappUrl, '_blank');
+        }
+
+        trackBus();
+    </script>
+</body>
+</html>
